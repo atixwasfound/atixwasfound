@@ -16,3 +16,15 @@ I'm a 15 year old programmer from India and i am the creator of Wyzer Programmin
 
 
 ![snakegif](https://github.com/rudy-in/rudy-in/blob/assets/snake-light.svg)
+
+<div align="center">
+  <img src="./assets/hero.svg" alt="Hero" width="100%" />
+  <br/><br/>
+  <img src="./assets/gitlog.svg" alt="Git Log" width="100%" />
+  <br/><br/>
+  <img src="./assets/languages.svg" alt="Languages" width="49%" />
+  <br/><br/>
+  <img src="./assets/contributions.svg" alt="Contributions" width="100%" />
+  <br/><br/>
+  <img src="./assets/footer.svg" alt="Footer" width="100%" />
+</div>
