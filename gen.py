@@ -108,7 +108,7 @@ def name_to_grid_svg(name, start_x=224, start_y=64, cell=6, gap=1.6):
         glyph = FONT_5X7.get(ch, FONT_5X7[" "])
         cols = len(glyph[0])
         for c in range(cols):
-            delay = col_idx * 0.035  # Left-to-right flip wave delay
+            delay = col_idx * 0.045  # Crisp left-to-right wave
             for r in range(7):
                 rx = x + c * step
                 ry = start_y + r * step
@@ -118,12 +118,17 @@ def name_to_grid_svg(name, start_x=224, start_y=64, cell=6, gap=1.6):
                 if on:
                     rects.append(
                         f'<rect x="{rx:.1f}" y="{ry:.1f}" width="{cell}" height="{cell}" rx="1.2" fill="{GREENS[0]}">'
-                        f'<animate attributeName="x" values="{rx:.1f};{mid_x:.1f};{rx:.1f};{rx:.1f}" '
-                        f'keyTimes="0;0.08;0.16;1" dur="5s" begin="{delay:.3f}s" repeatCount="indefinite"/>'
-                        f'<animate attributeName="width" values="{cell};0;{cell};{cell}" '
-                        f'keyTimes="0;0.08;0.16;1" dur="5s" begin="{delay:.3f}s" repeatCount="indefinite"/>'
-                        f'<animate attributeName="fill" values="{GREENS[0]};{GREENS[2]};{GREENS[4]};{GREENS[4]};{GREENS[0]}" '
-                        f'keyTimes="0;0.08;0.16;0.82;1" dur="5s" begin="{delay:.3f}s" repeatCount="indefinite"/>'
+                        # Edge-on flip (shrink width to 0 at center, expand back out)
+                        f'<animate attributeName="x" '
+                        f'values="{rx:.1f};{mid_x:.1f};{rx:.1f};{rx:.1f}" '
+                        f'keyTimes="0;0.04;0.08;1" dur="5.5s" begin="{delay:.3f}s" repeatCount="indefinite"/>'
+                        f'<animate attributeName="width" '
+                        f'values="{cell};0;{cell};{cell}" '
+                        f'keyTimes="0;0.04;0.08;1" dur="5.5s" begin="{delay:.3f}s" repeatCount="indefinite"/>'
+                        # Instant snap (NO fade) at the exact midpoint when width == 0
+                        f'<animate attributeName="fill" calcMode="discrete" '
+                        f'values="{GREENS[0]};{GREENS[4]};{GREENS[4]};{GREENS[0]}" '
+                        f'keyTimes="0;0.04;0.82;1" dur="5.5s" begin="{delay:.3f}s" repeatCount="indefinite"/>'
                         f'</rect>'
                     )
                 else:
