@@ -14,6 +14,18 @@ MUTED = "#7d8590"
 # Darkest to brightest green (matches GitSkins empty -> level 4)
 GREENS = ["#131d16", "#0e4429", "#006d32", "#26a641", "#39d353"]
 
+FONT_5X7 = {
+    "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+    "T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+    "I": ["01110", "00100", "00100", "00100", "00100", "00100", "01110"],
+    "K": ["10001", "10010", "10100", "11000", "10100", "10010", "10001"],
+    "S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+    "H": ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+    "R": ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+    "M": ["10001", "11011", "10101", "10001", "10001", "10001", "10001"],
+    " ": ["000", "000", "000", "000", "000", "000", "000"],
+}
+
 QUERY = """
 query($login: String!) {
   user(login: $login) {
@@ -86,6 +98,25 @@ def avatar_to_grid_svg(avatar_url, start_x=24, start_y=24, grid_size=28, cell=4.
             )
     return "\n  ".join(rects)
 
+def name_to_grid_svg(name, start_x=224, start_y=64, cell=6, gap=1.6):
+    rects = []
+    step = cell + gap
+    x = start_x
+    for ch in name.upper():
+        glyph = FONT_5X7.get(ch, FONT_5X7[" "])
+        cols = len(glyph[0])
+        for r in range(7):
+            for c in range(cols):
+                on = glyph[r][c] == "1"
+                fill = GREENS[4] if on else GREENS[0]
+                cls = "px-on" if on else "px-off"
+                rects.append(
+                    f'<rect class="{cls}" x="{x + c * step:.1f}" y="{start_y + r * step:.1f}" '
+                    f'width="{cell}" height="{cell}" rx="1.2" fill="{fill}"/>'
+                )
+        x += (cols + 1) * step
+    return "\n  ".join(rects)
+
 def level_idx(lvl):
     return {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2, "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}.get(lvl, 0)
 
@@ -106,20 +137,54 @@ def compute_streaks(days):
 
 def build_hero(avatar_url):
     avatar_grid = avatar_to_grid_svg(avatar_url, start_x=24, start_y=24, grid_size=28, cell=4.6, gap=1.2)
+    name_grid = name_to_grid_svg("ATIKSH SHARMA", start_x=224, start_y=64, cell=6, gap=1.6)
     svg = f'''<svg width="860" height="214" viewBox="0 0 860 214" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    @keyframes monoOut {{
+      0%, 28% {{ opacity: 1; }}
+      42%, 100% {{ opacity: 0; }}
+    }}
+    @keyframes gridIn {{
+      0%, 30% {{ opacity: 0; transform: scale(0.96); }}
+      45%, 100% {{ opacity: 1; transform: scale(1); }}
+    }}
+    @keyframes pixelGlow {{
+      0%, 35% {{ fill: {GREENS[0]}; }}
+      52% {{ fill: {GREENS[2]}; }}
+      65%, 100% {{ fill: {GREENS[4]}; }}
+    }}
+    .name-mono {{
+      animation: monoOut 6s ease-in-out forwards;
+    }}
+    .name-grid {{
+      transform-origin: 500px 90px;
+      animation: gridIn 6s ease-in-out forwards;
+    }}
+    .px-on {{
+      animation: pixelGlow 6s ease-in-out forwards;
+    }}
+  </style>
   <rect width="860" height="214" rx="10" fill="{CARD}" stroke="{BORDER}"/>
   {avatar_grid}
-  <text x="224" y="54" fill="{MUTED}" font-family="monospace" font-size="13">~/{USERNAME} $ whoami</text>
-  <text x="224" y="102" fill="{GREENS[4]}" font-family="monospace" font-size="40" font-weight="bold" letter-spacing="2">Atiksh Sharma</text>
-  <text x="224" y="138" fill="{TEXT}" font-family="monospace" font-size="17" font-weight="bold">Creator of Wyzer Programming Language</text>
-  <text x="224" y="164" fill="{GREENS[3]}" font-family="monospace" font-size="13">⌖ Assam, India   •   @{USERNAME}</text>
-  <text x="724" y="120" fill="{MUTED}" font-family="monospace" font-size="10">Less</text>
-  <rect x="752" y="112" width="8" height="8" rx="1.5" fill="{GREENS[0]}"/>
-  <rect x="762" y="112" width="8" height="8" rx="1.5" fill="{GREENS[1]}"/>
-  <rect x="772" y="112" width="8" height="8" rx="1.5" fill="{GREENS[2]}"/>
-  <rect x="782" y="112" width="8" height="8" rx="1.5" fill="{GREENS[3]}"/>
-  <rect x="792" y="112" width="8" height="8" rx="1.5" fill="{GREENS[4]}"/>
-  <text x="806" y="120" fill="{MUTED}" font-family="monospace" font-size="10">More</text>
+  <text x="224" y="48" fill="{MUTED}" font-family="monospace" font-size="13">~/{USERNAME} $ whoami</text>
+
+  <!-- Phase 1: Mono text -->
+  <text class="name-mono" x="224" y="108" fill="{GREENS[4]}" font-family="monospace" font-size="42" font-weight="bold" letter-spacing="2">Atiksh Sharma</text>
+
+  <!-- Phase 2: Commit-grid pixel matrix -->
+  <g class="name-grid">
+    {name_grid}
+  </g>
+
+  <text x="224" y="142" fill="{TEXT}" font-family="monospace" font-size="17" font-weight="bold">Creator of Wyzer Programming Language</text>
+  <text x="224" y="168" fill="{GREENS[3]}" font-family="monospace" font-size="13">⌖ Assam, India   •   @{USERNAME}</text>
+  <text x="724" y="132" fill="{MUTED}" font-family="monospace" font-size="10">Less</text>
+  <rect x="752" y="124" width="8" height="8" rx="1.5" fill="{GREENS[0]}"/>
+  <rect x="762" y="124" width="8" height="8" rx="1.5" fill="{GREENS[1]}"/>
+  <rect x="772" y="124" width="8" height="8" rx="1.5" fill="{GREENS[2]}"/>
+  <rect x="782" y="124" width="8" height="8" rx="1.5" fill="{GREENS[3]}"/>
+  <rect x="792" y="124" width="8" height="8" rx="1.5" fill="{GREENS[4]}"/>
+  <text x="806" y="132" fill="{MUTED}" font-family="monospace" font-size="10">More</text>
 </svg>'''
     open("assets/hero.svg", "w").write(svg)
 
