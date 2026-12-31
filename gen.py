@@ -3,6 +3,7 @@ from PIL import Image
 
 USERNAME = os.environ.get("GITHUB_USERNAME", "atixwasfound")
 TOKEN = os.environ["GITHUB_TOKEN"]
+AVATAR_URL = "https://avatars.githubusercontent.com/u/90951877?v=4"
 os.makedirs("assets", exist_ok=True)
 
 BG = "#090e0a"
@@ -18,7 +19,6 @@ query($login: String!) {
   user(login: $login) {
     name
     login
-    avatarUrl(size: 256)
     contributionsCollection {
       contributionCalendar {
         totalContributions
@@ -51,17 +51,17 @@ def fetch_data():
     with urllib.request.urlopen(req) as resp:
         return json.loads(resp.read().decode())["data"]["user"]
 
-def avatar_to_grid_svg(avatar_url, start_x=24, start_y=24, grid_size=24, cell=5.5, gap=1.5):
-    """Downloads the GitHub avatar and converts it into a commit-grid SVG matrix."""
+def avatar_to_grid_svg(avatar_url, start_x=24, start_y=24, grid_size=28, cell=4.6, gap=1.2):
     req = urllib.request.Request(avatar_url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req) as resp:
         img_bytes = resp.read()
 
-    img = Image.open(io.BytesIO(img_bytes)).convert("L")  # Grayscale
+    raw = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
+    bg = Image.new("RGBA", raw.size, (9, 14, 10, 255))
+    img = Image.alpha_composite(bg, raw).convert("L")
     img = img.resize((grid_size, grid_size), Image.Resampling.LANCZOS)
     pixels = list(img.getdata())
 
-    # Auto-contrast stretch so the portrait pops against the dark green grid
     lo, hi = min(pixels), max(pixels)
     span = max(hi - lo, 1)
 
@@ -69,20 +69,20 @@ def avatar_to_grid_svg(avatar_url, start_x=24, start_y=24, grid_size=24, cell=5.
     step = cell + gap
     for r in range(grid_size):
         for c in range(grid_size):
-            val = (pixels[r * grid_size + c] - lo) / span  # 0.0 -> 1.0
-            if val < 0.18:
+            val = ((pixels[r * grid_size + c] - lo) / span) ** 1.4
+            if val < 0.15:
                 lvl = 0
-            elif val < 0.36:
+            elif val < 0.35:
                 lvl = 1
-            elif val < 0.56:
+            elif val < 0.55:
                 lvl = 2
-            elif val < 0.76:
+            elif val < 0.78:
                 lvl = 3
             else:
                 lvl = 4
             rects.append(
                 f'<rect x="{start_x + c * step:.1f}" y="{start_y + r * step:.1f}" '
-                f'width="{cell}" height="{cell}" rx="1.2" fill="{GREENS[lvl]}"/>'
+                f'width="{cell}" height="{cell}" rx="1" fill="{GREENS[lvl]}"/>'
             )
     return "\n  ".join(rects)
 
@@ -105,7 +105,7 @@ def compute_streaks(days):
     return cur, best
 
 def build_hero(avatar_url):
-    avatar_grid = avatar_to_grid_svg(avatar_url, start_x=24, start_y=24, grid_size=24, cell=5.5, gap=1.5)
+    avatar_grid = avatar_to_grid_svg(avatar_url, start_x=24, start_y=24, grid_size=28, cell=4.6, gap=1.2)
     svg = f'''<svg width="860" height="214" viewBox="0 0 860 214" xmlns="http://www.w3.org/2000/svg">
   <rect width="860" height="214" rx="10" fill="{CARD}" stroke="{BORDER}"/>
   {avatar_grid}
@@ -223,7 +223,7 @@ def build_footer():
 if __name__ == "__main__":
     user = fetch_data()
     cal = user["contributionsCollection"]["contributionCalendar"]
-    build_hero(user["avatarUrl"])
+    build_hero(AVATAR_URL)
     build_git_log(cal["totalContributions"])
     build_waffle_languages(user["repositories"]["nodes"])
     build_contributions(cal)
