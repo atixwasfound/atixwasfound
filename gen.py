@@ -102,19 +102,39 @@ def name_to_grid_svg(name, start_x=224, start_y=64, cell=6, gap=1.6):
     rects = []
     step = cell + gap
     x = start_x
+    col_idx = 0
+
     for ch in name.upper():
         glyph = FONT_5X7.get(ch, FONT_5X7[" "])
         cols = len(glyph[0])
-        for r in range(7):
-            for c in range(cols):
+        for c in range(cols):
+            delay = col_idx * 0.035  # Left-to-right flip wave delay
+            for r in range(7):
+                rx = x + c * step
+                ry = start_y + r * step
+                mid_x = rx + cell / 2
                 on = glyph[r][c] == "1"
-                fill = GREENS[4] if on else GREENS[0]
-                rects.append(
-                    f'<rect x="{x + c * step:.1f}" y="{start_y + r * step:.1f}" '
-                    f'width="{cell}" height="{cell}" rx="1.2" fill="{fill}"/>'
-                )
+
+                if on:
+                    rects.append(
+                        f'<rect x="{rx:.1f}" y="{ry:.1f}" width="{cell}" height="{cell}" rx="1.2" fill="{GREENS[0]}">'
+                        f'<animate attributeName="x" values="{rx:.1f};{mid_x:.1f};{rx:.1f};{rx:.1f}" '
+                        f'keyTimes="0;0.08;0.16;1" dur="5s" begin="{delay:.3f}s" repeatCount="indefinite"/>'
+                        f'<animate attributeName="width" values="{cell};0;{cell};{cell}" '
+                        f'keyTimes="0;0.08;0.16;1" dur="5s" begin="{delay:.3f}s" repeatCount="indefinite"/>'
+                        f'<animate attributeName="fill" values="{GREENS[0]};{GREENS[2]};{GREENS[4]};{GREENS[4]};{GREENS[0]}" '
+                        f'keyTimes="0;0.08;0.16;0.82;1" dur="5s" begin="{delay:.3f}s" repeatCount="indefinite"/>'
+                        f'</rect>'
+                    )
+                else:
+                    rects.append(
+                        f'<rect x="{rx:.1f}" y="{ry:.1f}" width="{cell}" height="{cell}" rx="1.2" fill="{GREENS[0]}"/>'
+                    )
+            col_idx += 1
         x += (cols + 1) * step
-    return "\n    ".join(rects), x - start_x
+        col_idx += 1
+
+    return "\n  ".join(rects)
 
 def level_idx(lvl):
     return {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2, "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}.get(lvl, 0)
@@ -136,54 +156,13 @@ def compute_streaks(days):
 
 def build_hero(avatar_url):
     avatar_grid = avatar_to_grid_svg(avatar_url, start_x=24, start_y=24, grid_size=28, cell=4.6, gap=1.2)
-    name_grid, grid_w = name_to_grid_svg("ATIKSH SHARMA", start_x=224, start_y=64, cell=6, gap=1.6)
-    wipe_end = 224 + grid_w + 10
-    wipe_w = grid_w + 10
+    name_grid = name_to_grid_svg("ATIKSH SHARMA", start_x=224, start_y=64, cell=6, gap=1.6)
 
     svg = f'''<svg width="860" height="214" viewBox="0 0 860 214" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <!-- Mono text gets clipped away from left to right -->
-    <clipPath id="mono-wipe">
-      <rect x="224" y="54" width="{wipe_w:.1f}" height="70">
-        <animate attributeName="x"
-                 values="224;224;{wipe_end:.1f};{wipe_end:.1f};224"
-                 keyTimes="0;0.25;0.50;0.85;1"
-                 dur="7s"
-                 repeatCount="indefinite"/>
-        <animate attributeName="width"
-                 values="{wipe_w:.1f};{wipe_w:.1f};0;0;{wipe_w:.1f}"
-                 keyTimes="0;0.25;0.50;0.85;1"
-                 dur="7s"
-                 repeatCount="indefinite"/>
-      </rect>
-    </clipPath>
-
-    <!-- Commit-grid name reveals from left to right -->
-    <clipPath id="grid-wipe">
-      <rect x="224" y="54" width="0" height="70">
-        <animate attributeName="width"
-                 values="0;0;{wipe_w:.1f};{wipe_w:.1f};0"
-                 keyTimes="0;0.25;0.50;0.85;1"
-                 dur="7s"
-                 repeatCount="indefinite"/>
-      </rect>
-    </clipPath>
-  </defs>
-
   <rect width="860" height="214" rx="10" fill="{CARD}" stroke="{BORDER}"/>
   {avatar_grid}
   <text x="224" y="48" fill="{MUTED}" font-family="monospace" font-size="13">~/{USERNAME} $ whoami</text>
-
-  <!-- Phase 1: Mono text -->
-  <g clip-path="url(#mono-wipe)">
-    <text x="224" y="108" fill="{GREENS[4]}" font-family="monospace" font-size="42" font-weight="bold" letter-spacing="2">Atiksh Sharma</text>
-  </g>
-
-  <!-- Phase 2: Commit-grid pixel matrix -->
-  <g clip-path="url(#grid-wipe)">
-    {name_grid}
-  </g>
-
+  {name_grid}
   <text x="224" y="142" fill="{TEXT}" font-family="monospace" font-size="17" font-weight="bold">Creator of Wyzer Programming Language</text>
   <text x="224" y="168" fill="{GREENS[3]}" font-family="monospace" font-size="13">⌖ Assam, India   •   @{USERNAME}</text>
   <text x="724" y="132" fill="{MUTED}" font-family="monospace" font-size="10">Less</text>
