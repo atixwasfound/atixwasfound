@@ -1,0 +1,17 @@
+<svg width="860" height="175" viewBox="0 0 860 175" xmlns="http://www.w3.org/2000/svg">
+  <rect width="860" height="175" rx="10" fill="#0f1711" stroke="#1c2b20"/>
+  <text x="24" y="34" fill="#7d8590" font-family="monospace" font-size="13">$ git log --graph --oneline --decorate</text>
+  <line x1="32" y1="54" x2="32" y2="146" stroke="#006d32" stroke-width="2"/>
+  <circle cx="32" cy="60" r="4" fill="#39d353"/>
+  <text x="50" y="65" fill="#26a641" font-family="monospace" font-size="13">c12a3c7  (HEAD -> main) <tspan fill="#e6edf3" font-weight="bold">Lead Developer of The Wyzer Programming Language</tspan></text>
+  <text x="836" y="65" text-anchor="end" fill="#7d8590" font-family="monospace" font-size="12">now</text>
+  <circle cx="32" cy="90" r="4" fill="#26a641"/>
+  <text x="50" y="95" fill="#006d32" font-family="monospace" font-size="13">22d61e5  <tspan fill="#e6edf3">Writing C, Rust, Assembly, Makefile</tspan></text>
+  <text x="836" y="95" text-anchor="end" fill="#7d8590" font-family="monospace" font-size="12">stack</text>
+  <circle cx="32" cy="120" r="4" fill="#26a641"/>
+  <text x="50" y="125" fill="#006d32" font-family="monospace" font-size="13">08c0a16  <tspan fill="#e6edf3">Working on Wyzer Programming Language</tspan></text>
+  <text x="836" y="125" text-anchor="end" fill="#7d8590" font-family="monospace" font-size="12">work</text>
+  <circle cx="32" cy="146" r="4" fill="#39d353"/>
+  <text x="50" y="151" fill="#006d32" font-family="monospace" font-size="13">4a8f1e6  <tspan fill="#e6edf3">237 contributions in the last year</tspan></text>
+  <text x="836" y="151" text-anchor="end" fill="#7d8590" font-family="monospace" font-size="12">last 12 mo</text>
+</svg>
