@@ -1,8 +1,12 @@
 name: Update Commit-Grid README
 
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'assets/**' # Prevents infinite loop when the bot commits SVGs
   schedule:
-    - cron: "0 18 * * *" # Daily at 11:30 PM IST
+    - cron: "*/5 * * * *" # Fastest GitHub Actions allows (every 5 minutes)
   workflow_dispatch:
 
 permissions:
