@@ -109,13 +109,12 @@ def name_to_grid_svg(name, start_x=224, start_y=64, cell=6, gap=1.6):
             for c in range(cols):
                 on = glyph[r][c] == "1"
                 fill = GREENS[4] if on else GREENS[0]
-                cls = "px-on" if on else "px-off"
                 rects.append(
-                    f'<rect class="{cls}" x="{x + c * step:.1f}" y="{start_y + r * step:.1f}" '
+                    f'<rect x="{x + c * step:.1f}" y="{start_y + r * step:.1f}" '
                     f'width="{cell}" height="{cell}" rx="1.2" fill="{fill}"/>'
                 )
         x += (cols + 1) * step
-    return "\n  ".join(rects)
+    return "\n    ".join(rects), x - start_x
 
 def level_idx(lvl):
     return {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2, "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}.get(lvl, 0)
@@ -137,42 +136,51 @@ def compute_streaks(days):
 
 def build_hero(avatar_url):
     avatar_grid = avatar_to_grid_svg(avatar_url, start_x=24, start_y=24, grid_size=28, cell=4.6, gap=1.2)
-    name_grid = name_to_grid_svg("ATIKSH SHARMA", start_x=224, start_y=64, cell=6, gap=1.6)
+    name_grid, grid_w = name_to_grid_svg("ATIKSH SHARMA", start_x=224, start_y=64, cell=6, gap=1.6)
+    wipe_end = 224 + grid_w + 10
+    wipe_w = grid_w + 10
+
     svg = f'''<svg width="860" height="214" viewBox="0 0 860 214" xmlns="http://www.w3.org/2000/svg">
-  <style>
-    @keyframes monoOut {{
-      0%, 28% {{ opacity: 1; }}
-      42%, 100% {{ opacity: 0; }}
-    }}
-    @keyframes gridIn {{
-      0%, 30% {{ opacity: 0; transform: scale(0.96); }}
-      45%, 100% {{ opacity: 1; transform: scale(1); }}
-    }}
-    @keyframes pixelGlow {{
-      0%, 35% {{ fill: {GREENS[0]}; }}
-      52% {{ fill: {GREENS[2]}; }}
-      65%, 100% {{ fill: {GREENS[4]}; }}
-    }}
-    .name-mono {{
-      animation: monoOut 6s ease-in-out forwards;
-    }}
-    .name-grid {{
-      transform-origin: 500px 90px;
-      animation: gridIn 6s ease-in-out forwards;
-    }}
-    .px-on {{
-      animation: pixelGlow 6s ease-in-out forwards;
-    }}
-  </style>
+  <defs>
+    <!-- Mono text gets clipped away from left to right -->
+    <clipPath id="mono-wipe">
+      <rect x="224" y="54" width="{wipe_w:.1f}" height="70">
+        <animate attributeName="x"
+                 values="224;224;{wipe_end:.1f};{wipe_end:.1f};224"
+                 keyTimes="0;0.25;0.50;0.85;1"
+                 dur="7s"
+                 repeatCount="indefinite"/>
+        <animate attributeName="width"
+                 values="{wipe_w:.1f};{wipe_w:.1f};0;0;{wipe_w:.1f}"
+                 keyTimes="0;0.25;0.50;0.85;1"
+                 dur="7s"
+                 repeatCount="indefinite"/>
+      </rect>
+    </clipPath>
+
+    <!-- Commit-grid name reveals from left to right -->
+    <clipPath id="grid-wipe">
+      <rect x="224" y="54" width="0" height="70">
+        <animate attributeName="width"
+                 values="0;0;{wipe_w:.1f};{wipe_w:.1f};0"
+                 keyTimes="0;0.25;0.50;0.85;1"
+                 dur="7s"
+                 repeatCount="indefinite"/>
+      </rect>
+    </clipPath>
+  </defs>
+
   <rect width="860" height="214" rx="10" fill="{CARD}" stroke="{BORDER}"/>
   {avatar_grid}
   <text x="224" y="48" fill="{MUTED}" font-family="monospace" font-size="13">~/{USERNAME} $ whoami</text>
 
   <!-- Phase 1: Mono text -->
-  <text class="name-mono" x="224" y="108" fill="{GREENS[4]}" font-family="monospace" font-size="42" font-weight="bold" letter-spacing="2">Atiksh Sharma</text>
+  <g clip-path="url(#mono-wipe)">
+    <text x="224" y="108" fill="{GREENS[4]}" font-family="monospace" font-size="42" font-weight="bold" letter-spacing="2">Atiksh Sharma</text>
+  </g>
 
   <!-- Phase 2: Commit-grid pixel matrix -->
-  <g class="name-grid">
+  <g clip-path="url(#grid-wipe)">
     {name_grid}
   </g>
 
