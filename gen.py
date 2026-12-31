@@ -1,5 +1,5 @@
-import json, os, urllib.request
-from datetime import datetime
+import io, json, os, urllib.request
+from PIL import Image
 
 USERNAME = os.environ.get("GITHUB_USERNAME", "atixwasfound")
 TOKEN = os.environ["GITHUB_TOKEN"]
@@ -10,13 +10,15 @@ CARD = "#0f1711"
 BORDER = "#1c2b20"
 TEXT = "#e6edf3"
 MUTED = "#7d8590"
-GREENS = ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"]
+# Darkest to brightest green (matches GitSkins empty -> level 4)
+GREENS = ["#131d16", "#0e4429", "#006d32", "#26a641", "#39d353"]
 
 QUERY = """
 query($login: String!) {
   user(login: $login) {
     name
     login
+    avatarUrl(size: 256)
     contributionsCollection {
       contributionCalendar {
         totalContributions
@@ -49,6 +51,41 @@ def fetch_data():
     with urllib.request.urlopen(req) as resp:
         return json.loads(resp.read().decode())["data"]["user"]
 
+def avatar_to_grid_svg(avatar_url, start_x=24, start_y=24, grid_size=24, cell=5.5, gap=1.5):
+    """Downloads the GitHub avatar and converts it into a commit-grid SVG matrix."""
+    req = urllib.request.Request(avatar_url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req) as resp:
+        img_bytes = resp.read()
+
+    img = Image.open(io.BytesIO(img_bytes)).convert("L")  # Grayscale
+    img = img.resize((grid_size, grid_size), Image.Resampling.LANCZOS)
+    pixels = list(img.getdata())
+
+    # Auto-contrast stretch so the portrait pops against the dark green grid
+    lo, hi = min(pixels), max(pixels)
+    span = max(hi - lo, 1)
+
+    rects = []
+    step = cell + gap
+    for r in range(grid_size):
+        for c in range(grid_size):
+            val = (pixels[r * grid_size + c] - lo) / span  # 0.0 -> 1.0
+            if val < 0.18:
+                lvl = 0
+            elif val < 0.36:
+                lvl = 1
+            elif val < 0.56:
+                lvl = 2
+            elif val < 0.76:
+                lvl = 3
+            else:
+                lvl = 4
+            rects.append(
+                f'<rect x="{start_x + c * step:.1f}" y="{start_y + r * step:.1f}" '
+                f'width="{cell}" height="{cell}" rx="1.2" fill="{GREENS[lvl]}"/>'
+            )
+    return "\n  ".join(rects)
+
 def level_idx(lvl):
     return {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2, "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}.get(lvl, 0)
 
@@ -67,19 +104,22 @@ def compute_streaks(days):
             break
     return cur, best
 
-def build_hero():
-    svg = f'''<svg width="860" height="190" viewBox="0 0 860 190" xmlns="http://www.w3.org/2000/svg">
-  <rect width="860" height="190" rx="10" fill="{CARD}" stroke="{BORDER}"/>
-  <rect x="24" y="24" width="142" height="142" rx="8" fill="{BG}" stroke="{BORDER}"/>
-  <text x="190" y="54" fill="{MUTED}" font-family="monospace" font-size="13">~/{USERNAME} $ whoami</text>
-  <text x="190" y="102" fill="{GREENS[4]}" font-family="monospace" font-size="40" font-weight="bold" letter-spacing="2">Atiksh Sharma</text>
-  <text x="190" y="132" fill="{TEXT}" font-family="monospace" font-size="17" font-weight="bold">Engineer at Wyzer Programming</text>
-  <text x="190" y="156" fill="{GREENS[3]}" font-family="monospace" font-size="13">⌖ Assam, India   •   @{USERNAME}</text>
-  <!-- Decorative commit matrix avatar block -->
-  {"".join(
-      f'<rect x="{34 + c*12}" y="{34 + r*12}" width="9" height="9" rx="2" fill="{GREENS[(r*7 + c*3 + r*c) % 5]}"/>'
-      for r in range(10) for c in range(10)
-  )}
+def build_hero(avatar_url):
+    avatar_grid = avatar_to_grid_svg(avatar_url, start_x=24, start_y=24, grid_size=24, cell=5.5, gap=1.5)
+    svg = f'''<svg width="860" height="214" viewBox="0 0 860 214" xmlns="http://www.w3.org/2000/svg">
+  <rect width="860" height="214" rx="10" fill="{CARD}" stroke="{BORDER}"/>
+  {avatar_grid}
+  <text x="224" y="54" fill="{MUTED}" font-family="monospace" font-size="13">~/{USERNAME} $ whoami</text>
+  <text x="224" y="102" fill="{GREENS[4]}" font-family="monospace" font-size="40" font-weight="bold" letter-spacing="2">Atiksh Sharma</text>
+  <text x="224" y="138" fill="{TEXT}" font-family="monospace" font-size="17" font-weight="bold">Creator of Wyzer Programming Language</text>
+  <text x="224" y="164" fill="{GREENS[3]}" font-family="monospace" font-size="13">⌖ Assam, India   •   @{USERNAME}</text>
+  <text x="724" y="120" fill="{MUTED}" font-family="monospace" font-size="10">Less</text>
+  <rect x="752" y="112" width="8" height="8" rx="1.5" fill="{GREENS[0]}"/>
+  <rect x="762" y="112" width="8" height="8" rx="1.5" fill="{GREENS[1]}"/>
+  <rect x="772" y="112" width="8" height="8" rx="1.5" fill="{GREENS[2]}"/>
+  <rect x="782" y="112" width="8" height="8" rx="1.5" fill="{GREENS[3]}"/>
+  <rect x="792" y="112" width="8" height="8" rx="1.5" fill="{GREENS[4]}"/>
+  <text x="806" y="120" fill="{MUTED}" font-family="monospace" font-size="10">More</text>
 </svg>'''
     open("assets/hero.svg", "w").write(svg)
 
@@ -113,8 +153,7 @@ def build_waffle_languages(repos):
     grand = sum(v for _, v in top) or 1
     pcts = [(n, round(v * 100 / grand)) for n, v in top]
 
-    squares = []
-    cells = []
+    squares, cells = [], []
     palette = [GREENS[4], GREENS[3], GREENS[2], GREENS[1]]
     for i, (_, p) in enumerate(pcts):
         cells.extend([palette[i]] * p)
@@ -157,7 +196,6 @@ def build_contributions(cal):
   <text x="155" y="34" fill="{MUTED}" font-family="monospace" font-size="12">Last 12 months</text>
   {"".join(grid)}
   <text x="24" y="160" fill="{MUTED}" font-family="monospace" font-size="12">{cal["totalContributions"]} contributions in the last year</text>
-
   <line x1="664" y1="24" x2="664" y2="161" stroke="{BORDER}"/>
   <text x="684" y="42" fill="{MUTED}" font-family="monospace" font-size="11">Total contributions</text>
   <text x="684" y="64" fill="{TEXT}" font-family="monospace" font-size="22" font-weight="bold">{cal["totalContributions"]}</text>
@@ -185,7 +223,7 @@ def build_footer():
 if __name__ == "__main__":
     user = fetch_data()
     cal = user["contributionsCollection"]["contributionCalendar"]
-    build_hero()
+    build_hero(user["avatarUrl"])
     build_git_log(cal["totalContributions"])
     build_waffle_languages(user["repositories"]["nodes"])
     build_contributions(cal)
